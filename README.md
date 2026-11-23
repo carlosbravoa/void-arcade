@@ -94,7 +94,7 @@ connecting. Keyboard play needs none of this.
 |---|---|
 | Move / Aim / Select | **Arrows** or **A/D** (+ **W/S** in Void Gunner) |
 | Fire / Launch / Confirm | **SPACE** (hold to autofire; hold to charge in Void Storm) |
-| Pause / Mute | **P** or **ESC** / **M** |
+| Pause / Music on-off | **P** or **ESC** / **M** |
 | Options (at the menu) / Fullscreen | **O** / **F11** |
 | Volume | **−** **=** |
 | Back to launcher | **ESC** → *Quit to menu* (or **ESC** on the game-over screen) |

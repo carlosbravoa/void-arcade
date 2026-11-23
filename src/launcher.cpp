@@ -379,7 +379,7 @@ void Launcher::draw(Surface& s) {
                        pad_ ? "◀  STICK / D-PAD  ▶     A  PLAY     BACK  OPTIONS"
                             : "◀  ARROWS / A D  ▶     SPACE  PLAY     O  OPTIONS",
                        ctx_.W / 2, ctx_.H - 40, ui::HINT);
-    draw_text_centered(s, *ctx_.fonts.small, "F11  FULLSCREEN     M  MUTE     ESC  QUIT",
+    draw_text_centered(s, *ctx_.fonts.small, "F11  FULLSCREEN     M  MUSIC     ESC  QUIT",
                        ctx_.W / 2, ctx_.H - 21, ui::LABEL);
     // Gamepad is plugged in but the snap's joystick interface isn't connected.
     if (ctx_.pad_blocked)

@@ -974,10 +974,9 @@ bool SoundManager::init() {
 }
 
 // ── volume / mute ────────────────────────────────────────────────────────────
-// Mute is "volume 0", not "pause": everything keeps running silently, so
-// nothing stale resumes on un-mute and loops started while muted are there
-// when the sound comes back.
-int SoundManager::sfx_volume() const { return muted_ ? 0 : master_vol_; }
+// M mutes the music only; sound effects keep playing. It is "volume 0", not
+// "pause": the track keeps running silently and is there on un-mute.
+int SoundManager::sfx_volume() const { return master_vol_; }
 int SoundManager::music_channel_volume() const {
     return muted_ ? 0 : music_vol_ * master_vol_ / MIX_MAX_VOLUME;
 }
@@ -1021,7 +1020,7 @@ bool SoundManager::toggle_mute() {
 void SoundManager::play_voice(int id) {
     float pan = pending_pan_;
     pending_pan_ = -1.0f;                 // consumed even if nothing plays
-    if (!ready_ || muted_ || id < 0 || id >= kVoices) return;
+    if (!ready_ || id < 0 || id >= kVoices) return;
     Voice& v = voices_[id];
     if (v.n <= 0) return;
     Uint32 now = SDL_GetTicks();
@@ -1125,10 +1124,13 @@ void SoundManager::start_loop(int channel, Mix_Chunk* c, int fade_ms) {
 }
 void SoundManager::stop_loop(int channel, int fade_ms) {
     if (!ready_) return;
-    if (Mix_Playing(channel) && Mix_FadingChannel(channel) != MIX_FADING_OUT) {
-        Mix_FadeOutChannel(channel, std::max(1, fade_ms));
-        resync_until_ = SDL_GetTicks() + Uint32(fade_ms) + 500;
-    }
+    if (!Mix_Playing(channel) || Mix_FadingChannel(channel) == MIX_FADING_OUT) return;
+    // Mix_FadeOutChannel silently does nothing on a channel whose volume is 0
+    // (master at 0, or the first instants of a fade-in), which would leave the
+    // loop running forever. Halt outright whenever the fade didn't take.
+    if (Mix_Volume(channel, -1) > 0) Mix_FadeOutChannel(channel, std::max(1, fade_ms));
+    if (Mix_FadingChannel(channel) != MIX_FADING_OUT) { Mix_HaltChannel(channel); return; }
+    resync_until_ = SDL_GetTicks() + Uint32(fade_ms) + 500;
 }
 
 void SoundManager::start_ufo()     { start_loop(kUfoChannel, ufo_, 30); }
@@ -1195,8 +1197,7 @@ void SoundManager::stop_all() {
     music_track_ = -1;
     pending_pan_ = -1.0f;
     for (int ch = 0; ch < kChannels; ++ch)
-        if (Mix_Playing(ch) && Mix_FadingChannel(ch) != MIX_FADING_OUT)
-            Mix_FadeOutChannel(ch, 60);   // short fade: no pop, music included
+        stop_loop(ch, 60);                // short fade: no pop, music included
     resync_until_ = SDL_GetTicks() + 600;
 }
 void SoundManager::shutdown() {

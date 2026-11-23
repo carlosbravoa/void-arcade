@@ -1158,7 +1158,6 @@ private:
     PauseMenu pause_;
     InitialsEntry initials_;
     bool entry_started_ = false;
-    bool exit_entry_ = false;     // initials entry opened by quitting mid-run
     ParticleSystem particles_;
     int high_score_ = 0;
     float star_t_ = 0;
@@ -1219,7 +1218,6 @@ private:
         lives_ = 3;
         level_idx_ = 0;
         entry_started_ = false;
-        exit_entry_ = false;
         particles_.clear();
         flash_.clear();
         submitted_ = false;
@@ -1568,11 +1566,10 @@ private:
         initials_.begin("VOID BREAKER", score_, rank);
         return true;
     }
-    // Leave for the menu. A run that makes the leaderboard gets its initials
-    // entered first instead of being dropped.
+    // Leave for the menu. Quitting records the hi-score but never asks for
+    // initials — that prompt belongs to a finished run only.
     void request_exit() {
         submit_scores();
-        if (state_ != St::GameOver && begin_initials()) { exit_entry_ = true; return; }
         quit_to_menu = true;
     }
 
@@ -1634,14 +1631,6 @@ void ArkanoidGame::refresh_effects() {
 
 void ArkanoidGame::update(float dt, const Input& in) {
     pad_ = in.pad_connected;
-
-    // quitting mid-run with a leaderboard score: initials first, then leave
-    if (exit_entry_) {
-        if (initials_.update(in) && ctx_.scores)
-            ctx_.scores->add_score("arkanoid", initials_.name(), score_);
-        if (!initials_.active() || in.just(SDLK_ESCAPE)) quit_to_menu = true;
-        return;
-    }
 
     // pause works everywhere except the game-over screen (which has its own menu key)
     // ESC opens the pause menu too (quit lives there) instead of dropping the run.
